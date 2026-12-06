@@ -16,7 +16,7 @@ def get_main_menu_embed() -> discord.Embed:
         ),
         color=discord.Color.red()
     )
-    embed.set_footer(text="Nisama Wiki • Project-Nova by Jerson.EXE")
+    embed.set_footer(text="Nisama Wiki • Project-Nova by Jerson")
     return embed
 
 
@@ -495,7 +495,7 @@ CHARACTER_PAGES = {
 
 class LoreMainMenuView(discord.ui.View):
     def __init__(self):
-        super().__init__(timeout=120)
+        super().__init__(timeout=None)
 
     @discord.ui.button(label="Overview", style=discord.ButtonStyle.secondary, emoji="📖", row=0)
     async def overview_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -526,13 +526,13 @@ class LoreMainMenuView(discord.ui.View):
 
     async def _go(self, interaction: discord.Interaction, key: str):
         embed = NISAMA_PAGES[key]
-        embed.set_footer(text="Nisama Wiki • Project-Nova by Jerson.EXE")
+        embed.set_footer(text="Nisama Wiki • Project-Nova by Jerson")
         await interaction.response.edit_message(embed=embed, view=LoreNisamaSectionView())
 
 
 class LoreNisamaSectionView(discord.ui.View):
     def __init__(self):
-        super().__init__(timeout=120)
+        super().__init__(timeout=None)
 
     @discord.ui.button(label="← Back to Nisama", style=discord.ButtonStyle.primary)
     async def back_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -548,13 +548,13 @@ def get_characters_menu_embed() -> discord.Embed:
         description="Select a character to learn more about them.",
         color=discord.Color.blurple()
     )
-    embed.set_footer(text="Nisama Wiki • Project-Nova by Jerson.EXE")
+    embed.set_footer(text="Nisama Wiki • Project-Nova by Jerson")
     return embed
 
 
 class LoreCharactersMenuView(discord.ui.View):
     def __init__(self):
-        super().__init__(timeout=120)
+        super().__init__(timeout=None)
 
     @discord.ui.button(label="Jerson.EXE", style=discord.ButtonStyle.primary, emoji="⚔️", row=0)
     async def jerson_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -589,7 +589,7 @@ class LoreCharactersMenuView(discord.ui.View):
 
     async def _go(self, interaction: discord.Interaction, key: str):
         embed = CHARACTER_PAGES[key]
-        embed.set_footer(text="Nisama Wiki • Project-Nova by Jerson.EXE")
+        embed.set_footer(text="Nisama Wiki • Project-Nova by Jerson")
         await interaction.response.edit_message(
             embed=embed,
             view=LoreCharacterMenuView(key)
@@ -598,7 +598,7 @@ class LoreCharactersMenuView(discord.ui.View):
 
 class LoreCharacterMenuView(discord.ui.View):
     def __init__(self, char_key: str):
-        super().__init__(timeout=120)
+        super().__init__(timeout=None)
         self.char_key = char_key
 
         sections = CHARACTER_SECTION_BUTTONS.get(char_key, [])
@@ -623,7 +623,7 @@ class LoreCharacterMenuView(discord.ui.View):
     def _make_callback(self, section_key: str):
         async def callback(interaction: discord.Interaction):
             embed = CHARACTER_SECTIONS[self.char_key][section_key]
-            embed.set_footer(text="Nisama Wiki • Project-Nova by Jerson.EXE")
+            embed.set_footer(text="Nisama Wiki • Project-Nova by Jerson")
             await interaction.response.edit_message(
                 embed=embed,
                 view=LoreCharacterSectionView(self.char_key)
@@ -639,7 +639,7 @@ class LoreCharacterMenuView(discord.ui.View):
 
 class LoreCharacterSectionView(discord.ui.View):
     def __init__(self, char_key: str):
-        super().__init__(timeout=120)
+        super().__init__(timeout=None)
         self.char_key = char_key
 
         back_btn = discord.ui.Button(
@@ -651,7 +651,7 @@ class LoreCharacterSectionView(discord.ui.View):
 
     async def _back_callback(self, interaction: discord.Interaction):
         embed = CHARACTER_PAGES[self.char_key]
-        embed.set_footer(text="Nisama Wiki • Project-Nova by Jerson.EXE")
+        embed.set_footer(text="Nisama Wiki • Project-Nova by Jerson")
         await interaction.response.edit_message(
             embed=embed,
             view=LoreCharacterMenuView(self.char_key)

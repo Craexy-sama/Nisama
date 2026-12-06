@@ -23,13 +23,13 @@ def build_sentient_embed(enabled: bool) -> discord.Embed:
             "When **ON**, Nisama may reach out on her own — checking in, sharing something "
             "from her day, or following up on past conversations. She considers the time of day, "
             "how long since you last talked, and what she knows about you before deciding to message.\n\n"
-            "She won't spam — her messages are driven by genuine bun judgment, not a fixed timer. "
+            "She won't spam — her messages are driven by genuine AI judgment, not a fixed timer. "
             "Think of it as Nisama actually thinking about you ehehe.\n\n"
             "When **OFF**, Nisama waits for one to reach out first as usual."
         ),
         color=color
     )
-    embed.set_footer(text="Nisama - Sentient Mode")
+    embed.set_footer(text="This feature is part of Nisama v1.3 — Sentient Update")
     return embed
 
 
@@ -73,7 +73,31 @@ def setup_commands(bot: discord.ext.commands.Bot):
 
     @bot.tree.command(name="changelog", description="See what's new with Nisama")
     async def slash_changelog(interaction: discord.Interaction):
-        await interaction.response.send_message(CHANGELOG, ephemeral=True)
+        EMBED_LIMIT = 4000  # safely under 4096
+        text = CHANGELOG.strip()
+        chunks = []
+
+        while len(text) > EMBED_LIMIT:
+            # Find last newline before limit to avoid cutting mid-line
+            split_at = text.rfind("\n", 0, EMBED_LIMIT)
+            if split_at == -1:
+                split_at = EMBED_LIMIT
+            chunks.append(text[:split_at].strip())
+            text = text[split_at:].strip()
+        chunks.append(text)
+
+        embeds = []
+        for i, chunk in enumerate(chunks):
+            embed = discord.Embed(
+                color=discord.Color.blurple()
+            )
+            if i == 0:
+                embed.title = f"📋 Nisama {CHANGELOG_VERSION} Changelog"
+            embed.description = chunk
+            embed.set_footer(text=f"Nisama — Project-Nova by Jerson • Page {i + 1}/{len(chunks)}")
+            embeds.append(embed)
+
+        await interaction.response.send_message(embeds=embeds, ephemeral=True)
         asyncio.create_task(asyncio.to_thread(log_slash_command, str(interaction.user.id), "changelog"))
 
     @bot.tree.command(name="introduce", description="Get a short introduction from Nisama")
@@ -235,7 +259,7 @@ def setup_commands(bot: discord.ext.commands.Bot):
         if interaction.guild.voice_client:
             await interaction.guild.voice_client.disconnect()
 
-        await channel.connect(self_mute=True, self_deaf=True)
+        await channel.connect(self_mute=True, self_deaf=False)
         await interaction.followup.send(
             f"Nisama joined **{channel.name}** here! Nisama will be quietly present ehehe.",
             ephemeral=True

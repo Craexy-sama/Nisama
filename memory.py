@@ -78,6 +78,14 @@ def init_db():
             ts TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS pending_messages (
+            id SERIAL PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            content TEXT NOT NULL,
+            ts TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
     con.commit()
     cur.close()
     con.close()
@@ -445,3 +453,107 @@ def get_nisama_mood() -> dict:
     if row:
         return {"mood": row[0], "energy": row[1]}
     return {"mood": "calm and happy", "energy": 0.7}
+
+def save_pending_message(user_id: str, content: str):
+    con = get_conn()
+    cur = con.cursor()
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS pending_messages (
+            id SERIAL PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            content TEXT NOT NULL,
+            ts TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    con.commit()
+    cur.execute(
+        "INSERT INTO pending_messages (user_id, content) VALUES (%s, %s)",
+        (user_id, content)
+    )
+    con.commit()
+    cur.close()
+    con.close()
+
+def get_pending_messages(user_id: str) -> list:
+    con = get_conn()
+    cur = con.cursor()
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS pending_messages (
+            id SERIAL PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            content TEXT NOT NULL,
+            ts TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    con.commit()
+    cur.execute(
+        """SELECT content, ts FROM pending_messages
+           WHERE user_id = %s ORDER BY ts ASC""",
+        (user_id,)
+    )
+    rows = cur.fetchall()
+    cur.close()
+    con.close()
+    return [{"content": r[0], "ts": str(r[1])} for r in rows]
+
+def clear_pending_messages(user_id: str):
+    con = get_conn()
+    cur = con.cursor()
+    cur.execute("DELETE FROM pending_messages WHERE user_id = %s", (user_id,))
+    con.commit()
+    cur.close()
+    con.close()
+
+def get_recent_nisama_activity() -> dict:
+    """Pull Nisama's recent mood, last proactive activity, and cross-user summary."""
+    con = get_conn()
+    cur = con.cursor()
+
+    # Latest mood
+    cur.execute("""
+        SELECT mood, energy, ts FROM nisama_mood
+        ORDER BY ts DESC LIMIT 1
+    """)
+    mood_row = cur.fetchone()
+
+    # Recent global facts across all users
+    cur.execute("""
+        SELECT about_user_name, fact, ts FROM global_memory
+        ORDER BY ts DESC LIMIT 10
+    """)
+    recent_facts = cur.fetchall()
+
+    # Who she last talked to
+    cur.execute("""
+        SELECT up.known_as, MAX(h.ts) as last_ts
+        FROM history h
+        JOIN user_profiles up ON up.user_id = h.user_id
+        WHERE up.known_as IS NOT NULL
+        GROUP BY up.known_as
+        ORDER BY last_ts DESC
+        LIMIT 5
+    """)
+    recent_users = cur.fetchall()
+
+    cur.close()
+    con.close()
+
+    return {
+        "mood": mood_row[0] if mood_row else "calm and happy",
+        "energy": mood_row[1] if mood_row else 0.7,
+        "mood_ts": str(mood_row[2]) if mood_row else None,
+        "recent_facts": [{"name": r[0], "fact": r[1], "ts": str(r[2])} for r in recent_facts],
+        "recent_users": [{"name": r[0], "last_ts": str(r[1])} for r in recent_users],
+    }
+
+def get_last_message_ts(user_id: str):
+    con = get_conn()
+    cur = con.cursor()
+    cur.execute(
+        "SELECT ts FROM history WHERE user_id = %s ORDER BY ts DESC LIMIT 1",
+        (user_id,)
+    )
+    row = cur.fetchone()
+    cur.close()
+    con.close()
+    return row[0] if row else None
